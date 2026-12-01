@@ -31,11 +31,28 @@ pipeline in [`PUBLISHING_SETUP.md`](../PUBLISHING_SETUP.md) is in place. Current
    filter with a servlet filter. `wardenCall()` already reads the request attribute Spring binds to the servlet
    thread, so the filter stores the `WardenCall` there. It must run on async dispatches too and judge the response on
    the final one, and decide at the first byte written rather than buffer. Suspending controllers lose the request
-   once the coroutine leaves the servlet thread, as in http4k, so a `warded {}` bridge is needed there. A
+   once the coroutine leaves the servlet thread, as in http4k, so a `warded {}` bridge is needed there. The websocket pieces of the WebFlux adapter (`WardedWebSocketHandler`,
+   a wrapping handshake handler) need an MVC counterpart. A
    `warden-ktor2` is only worth adding if someone asks for it.
-10. **Websockets in http4k and WebFlux.** Neither `WardenFilter` nor `WardenWebFilter` sees a websocket handshake.
-    Decide how a websocket request is marked as enforced, or refused before the upgrade as Ktor's `beforeEach` does.
+10. **Server-sent events in http4k.** `SseHandler`s pass through neither `WardenFilter` nor `WardenWsFilter`. Add an
+    `SseFilter` on the pattern of `WardenWsFilter`.
+11. **WebFlux websockets on Tomcat and Jetty.** Handshake enforcement is tested against Reactor Netty only. The
+    other upgrade strategies complete the response the same way, but need tests of their own.
+12. **gRPC client-streaming and bidirectional calls are untested.** `WardenServerInterceptor` judges them by the same
+    rule as the other call shapes, at the first message the server sends or at an `OK` close, but only unary and
+    server-streaming calls have tests, for grpc-java and grpc-kotlin handlers alike.
+13. **gRPC inbound messages are not guarded.** The interceptor only withholds what the server sends, so a
+    client-streaming or bidirectional handler that never enforces still receives and can act on every client message,
+    and is refused only when it replies or closes with `OK`. That is the guarantee the HTTP adapters give, but an
+    inbound stream can stay open far longer than a request. Decide whether to withhold client messages after the
+    first until the call is enforced or left open; the first has to be delivered, since a handler may need it to
+    decide.
+14. **No gRPC hook before the handler.** Websocket handlers have `beforeEach` in Ktor and `beforeHandshake` in
+    WebFlux; a gRPC handler enforces at the top of its own body. Decide whether a per-service or per-method hook that
+    runs before the handler starts is worth adding, for long-lived streams and for checks several methods share.
+15. **Other gRPC stacks.** `warden-grpc1` covers servers that take grpc-java interceptors. Armeria's own gRPC
+    service or Connect are only worth an adapter if someone asks, as is a client-side interceptor.
 
 ## Documentation
 
-11. **Versioned documentation.** Keep the guides and API reference of earlier releases available once the API settles.
+16. **Versioned documentation.** Keep the guides and API reference of earlier releases available once the API settles.

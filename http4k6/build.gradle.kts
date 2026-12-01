@@ -13,6 +13,11 @@ dependencies {
   // Core and http4k types appear in this module's public API.
   api(project(":warden-core"))
   api(libs.http4kCore)
+  // Websocket types live in http4k's realtime module. Only WardenWsFilter and UnwardedWs use them,
+  // and an application that serves websockets has the module already.
+  compileOnly(libs.http4kRealtimeCore)
   implementation(libs.kotlinxCoroutines)
   implementation(libs.slf4jApi)
+
+  testImplementation(libs.http4kRealtimeCore)
 }

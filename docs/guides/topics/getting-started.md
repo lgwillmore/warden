@@ -63,4 +63,5 @@ exercise directly.
 ## Next steps
 
 - [](decision-and-enforcement.md): deny policies, and enriching a request that arrives with only an ID.
-- [](ktor.md), [](http4k.md) or [](spring-webflux.md): make every HTTP route go through an enforcement point.
+- [](ktor.md), [](http4k.md), [](spring-webflux.md) or [](grpc.md): make every HTTP route or gRPC method go through
+  an enforcement point.

@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package blog;
+
+option java_package = "codes.laurence.warden.docs.grpc";
+option java_multiple_files = true;
+
+service Blog {
+  rpc About(AboutRequest) returns (AboutReply);
+  rpc ListArticles(ListArticlesRequest) returns (stream ArticleReply);
+  rpc ReadArticle(ArticleRequest) returns (ArticleReply);
+  rpc DeleteArticle(ArticleRequest) returns (DeleteArticleReply);
+  rpc ListDrafts(ListArticlesRequest) returns (stream ArticleReply);
+}
+
+message AboutRequest {}
+
+message AboutReply {
+  string text = 1;
+}
+
+message ListArticlesRequest {}
+
+message ArticleRequest {
+  string id = 1;
+}
+
+message ArticleReply {
+  string id = 1;
+  string title = 2;
+}
+
+message DeleteArticleReply {}

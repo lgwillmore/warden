@@ -22,6 +22,7 @@ include(
     ":atts",
     ":ktor3",
     ":http4k6",
+    ":grpc1",
     ":springboot4",
     ":springboot4-webflux",
     ":docs-snippets",
@@ -31,6 +32,7 @@ project(":core").name = "warden-core"
 project(":atts").name = "warden-atts"
 project(":ktor3").name = "warden-ktor3"
 project(":http4k6").name = "warden-http4k6"
+project(":grpc1").name = "warden-grpc1"
 project(":springboot4").name = "warden-springboot4"
 project(":springboot4-webflux").name = "warden-springboot4-webflux"
 

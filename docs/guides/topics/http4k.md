@@ -75,9 +75,37 @@ http4k applications are functions, so the sample is tested by calling it, with n
 
 ## Websockets
 
-`WardenFilter` is an HTTP filter and does not see http4k websocket handlers. Enforce authorization inside the
-websocket handler, before it sends anything, with the enforcement point. Marking websockets as enforced, or refusing
-the upgrade for an unauthorized request as the Ktor plugin does, is on the roadmap.
+`WardenFilter` is an HTTP filter and does not see websocket handlers. `WardenWsFilter` is its counterpart for them.
+It needs http4k's `http4k-realtime-core` module, where the websocket types live; an application that serves
+websockets has it already, so `warden-http4k6` does not bring it along.
+
+An http4k websocket handler is a function from the upgrade request to a `WsResponse`, whose consumer then uses the
+socket. The filter requires the enforcement point to be reached inside that function, before it returns:
+
+```kotlin
+```
+{src="src/main/kotlin/Http4kWsApp.kt" include-symbol="blogWs"}
+
+A handler that returns without having enforced, and was not left open, never gets the socket: the filter closes it
+with status `1008` and the reason `Not Authorized: EnforcementPoint not enforced`. A `NotAuthorizedException` thrown
+by the handler function closes it with `1008` as well, or with the status you pass as `notAuthorizedStatus`.
+Enforcing inside the consumer is too late, and is refused like not enforcing at all.
+
+http4k accepts the upgrade before it asks the handler, so a refusal cannot be an HTTP status as it is in Ktor. The
+client sees a socket that opens and closes at once, having carried nothing.
+
+`WardenWsFilter` takes a route priority stack of its own, matched against the path of the upgrade request.
+`UnwardedWs` is the inline filter for websocket routes, and `unwarded()`, `warded { }` and the `...Blocking`
+functions work in a websocket handler function as they do in an HTTP handler.
+
+http4k's test client connects to the handler in memory:
+
+```kotlin
+```
+{src="src/test/kotlin/Http4kWsAppTest.kt" include-symbol="Http4kWsAppTest"}
+
+Server-sent event handlers are a third kind of handler that neither filter sees. Enforce authorization inside them
+until they have a filter of their own, which is on the roadmap.
 
 ## What the filter does not do
 

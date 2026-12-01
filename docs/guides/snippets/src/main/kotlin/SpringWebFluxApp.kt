@@ -1,11 +1,13 @@
 package codes.laurence.warden.docs
 
+import codes.laurence.warden.AccessRequest
 import codes.laurence.warden.enforce.EnforcementPoint
 import codes.laurence.warden.spring.EnforcementPointSpring
 import codes.laurence.warden.spring.NotAuthorizedResponse
 import codes.laurence.warden.spring.Unwarded
 import codes.laurence.warden.spring.WardenRoute
 import codes.laurence.warden.spring.WardenRouteBehaviour
+import codes.laurence.warden.spring.webflux.WardedWebSocketHandler
 import codes.laurence.warden.spring.webflux.WardenWebFilter
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.context.annotation.Bean
@@ -21,6 +23,12 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.reactive.handler.SimpleUrlHandlerMapping
+import org.springframework.web.reactive.socket.WebSocketHandler
+import org.springframework.web.reactive.socket.WebSocketSession
+import org.springframework.web.server.ServerWebExchange
+import reactor.core.publisher.Flux
+import reactor.core.publisher.Mono
 
 /** Authentication is not Warden's concern. This sample trusts a header. */
 class Users(private val users: Map<String, User>) {
@@ -93,4 +101,49 @@ class BlogErrorHandling {
 
   @ExceptionHandler(NoSuchElementException::class)
   fun notFound(): ResponseEntity<Void> = ResponseEntity.notFound().build()
+}
+
+/**
+ * A websocket handler runs after the upgrade, too late to refuse the request, so it authorizes the
+ * handshake instead.
+ */
+class ArticleFeed(
+    private val articles: ArticleStore,
+    private val users: Users,
+    private val enforcementPoint: EnforcementPoint,
+) : WardedWebSocketHandler {
+
+  override suspend fun beforeHandshake(exchange: ServerWebExchange) {
+    enforcementPoint.enforceAuthorization(
+        AccessRequest(
+            subject = users.current(exchange.request).atts(),
+            action = ArticleAction.READ.atts(),
+            resource = ArticleType.atts(),
+        ))
+  }
+
+  override fun handle(session: WebSocketSession): Mono<Void> =
+      session.send(Flux.fromIterable(articles.all()).map { session.textMessage(it.title) })
+}
+
+@Configuration(proxyBeanMethods = false)
+class BlogWebSockets {
+
+  @Bean
+  fun webSocketMapping(
+      articles: ArticleStore,
+      users: Users,
+      enforcementPoint: EnforcementPoint,
+  ): SimpleUrlHandlerMapping {
+    // Nothing authorizes this handshake, so Warden answers 403 instead of upgrading.
+    val drafts = WebSocketHandler { session ->
+      session.send(Mono.just(session.textMessage("Unpublished draft")))
+    }
+    return SimpleUrlHandlerMapping(
+        mapOf(
+            "/feed" to ArticleFeed(articles, users, enforcementPoint),
+            "/drafts-feed" to drafts,
+        ),
+        -1)
+  }
 }

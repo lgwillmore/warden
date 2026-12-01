@@ -16,6 +16,9 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.reactive.socket.server.WebSocketService
+import org.springframework.web.reactive.socket.server.support.WebSocketHandlerAdapter
+import reactor.core.publisher.Mono
 
 class WardenWebFluxAutoConfigurationTest {
 
@@ -42,6 +45,16 @@ class WardenWebFluxAutoConfigurationTest {
     }
   }
 
+  @Test
+  fun `wraps the service of a websocket handler adapter`() {
+    runner.withUserConfiguration(WebSocketConfiguration::class.java).run { context ->
+      val adapter = context.getBean(WebSocketHandlerAdapter::class.java)
+      val service = adapter.webSocketService as WardenWebSocketService
+      assertThat(service.delegate).isSameAs(WebSocketConfiguration.service)
+      assertThat(adapter.order).isEqualTo(7)
+    }
+  }
+
   private fun denial() = NotAuthorizedException(AccessRequest(), emptyMap())
 
   @Configuration(proxyBeanMethods = false)
@@ -56,5 +69,14 @@ class WardenWebFluxAutoConfigurationTest {
     fun notAuthorizedResponse() = NotAuthorizedResponse {
       ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).build<Any>()
     }
+  }
+
+  @Configuration(proxyBeanMethods = false)
+  class WebSocketConfiguration {
+    companion object {
+      val service = WebSocketService { _, _ -> Mono.empty() }
+    }
+
+    @Bean fun webSocketHandlerAdapter() = WebSocketHandlerAdapter(service).apply { order = 7 }
   }
 }

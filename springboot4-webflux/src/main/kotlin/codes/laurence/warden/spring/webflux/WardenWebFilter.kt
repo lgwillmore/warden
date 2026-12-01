@@ -40,7 +40,8 @@ import reactor.util.context.Context
  * pass through.
  *
  * The decision is made when the first byte of the body is written, or when a bodiless response
- * completes, so streaming responses are not buffered.
+ * completes, so streaming responses are not buffered. A websocket handshake completes its response
+ * before upgrading and is judged there; see [WardedWebSocketHandler] for how one is authorized.
  *
  * The filter carries the request into the coroutine context of suspending handlers and into the
  * Reactor context of reactive ones, so an `EnforcementPointSpring` reached anywhere below a handler
@@ -62,9 +63,11 @@ class WardenWebFilter(routePriorityStack: List<WardenRoute> = emptyList()) :
   override suspend fun filter(exchange: ServerWebExchange, chain: CoWebFilterChain) {
     if (exchange.request.method == HttpMethod.OPTIONS) return chain.filter(exchange)
     val call = WardenCall()
+    val request = exchange.request
+    call.ignored =
+        evaluateRoute(routeStack, request.uri.path, request.method) == WardenRouteBehaviour.IGNORE
     exchange.attributes[CALL_ATTRIBUTE] = call
-    val guarded =
-        exchange.mutate().response(WardenResponseDecorator(exchange, call, routeStack)).build()
+    val guarded = exchange.mutate().response(WardenResponseDecorator(exchange, call)).build()
     val reactorContext = currentCoroutineContext()[ReactorContext]?.context ?: Context.empty()
     withContext(
         WardenCoroutineContext(call) +
@@ -96,7 +99,6 @@ fun ServerWebExchange.unwarded() {
 private class WardenResponseDecorator(
     private val exchange: ServerWebExchange,
     private val call: WardenCall,
-    private val routeStack: List<WardenRoute>,
 ) : ServerHttpResponseDecorator(exchange.response) {
 
   override fun writeWith(body: Publisher<out DataBuffer>): Mono<Void> =
@@ -116,11 +118,6 @@ private class WardenResponseDecorator(
 
   private fun refuses(): Boolean {
     if (delegate.isCommitted || call.enforced || call.ignored) return false
-    val request = exchange.request
-    if (evaluateRoute(routeStack, request.uri.path, request.method) ==
-        WardenRouteBehaviour.IGNORE) {
-      return false
-    }
     if (handlerUnwarded()) return false
     val status = delegate.statusCode ?: HttpStatus.OK
     return status.is2xxSuccessful || status.value() == HttpStatus.SWITCHING_PROTOCOLS.value()

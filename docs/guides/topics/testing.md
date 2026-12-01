@@ -63,3 +63,12 @@ without a server. The cases are the same again:
 ```kotlin
 ```
 {src="src/test/kotlin/SpringWebFluxAppTest.kt" include-symbol="SpringWebFluxAppTest"}
+
+## Test a gRPC server
+
+gRPC's in-process transport runs the real server, interceptors included, without a socket. The cases are the same,
+with `PERMISSION_DENIED` where the HTTP adapters answer `403`:
+
+```kotlin
+```
+{src="src/test/kotlin/GrpcAppTest.kt" include-symbol="GrpcAppTest"}

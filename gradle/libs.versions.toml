@@ -6,6 +6,10 @@ kotlin = "2.3.20"
 ktor = "3.3.3"
 http4k = "6.61.0.0"
 # Spring Boot 4.1 manages Spring Framework 7.0; keep the two in step.
+grpc = "1.86.0"
+grpcKotlin = "1.5.0"
+protobuf = "4.36.2"
+protobufPlugin = "0.10.1"
 springBoot = "4.1.2"
 springFramework = "7.0.10"
 slf4j = "2.0.17"
@@ -32,7 +36,20 @@ ktorServerStatusPages = { module = "io.ktor:ktor-server-status-pages", version.r
 ktorServerTestHost = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
 ktorClientWebsockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 
+http4kRealtimeCore = { module = "org.http4k:http4k-realtime-core", version.ref = "http4k" }
 http4kCore = { module = "org.http4k:http4k-core", version.ref = "http4k" }
+
+grpcApi = { module = "io.grpc:grpc-api", version.ref = "grpc" }
+grpcStub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
+grpcInprocess = { module = "io.grpc:grpc-inprocess", version.ref = "grpc" }
+grpcProtobuf = { module = "io.grpc:grpc-protobuf", version.ref = "grpc" }
+grpcServices = { module = "io.grpc:grpc-services", version.ref = "grpc" }
+grpcKotlinStub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpcKotlin" }
+# The protoc compiler and its gRPC plugins, which the guide snippets generate their sample service with.
+protoc = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+protocGenGrpcJava = { module = "io.grpc:protoc-gen-grpc-java", version.ref = "grpc" }
+protocGenGrpcKotlin = { module = "io.grpc:protoc-gen-grpc-kotlin", version.ref = "grpcKotlin" }
+protobufKotlin = { module = "com.google.protobuf:protobuf-kotlin", version.ref = "protobuf" }
 
 springWeb = { module = "org.springframework:spring-web", version.ref = "springFramework" }
 springWebflux = { module = "org.springframework:spring-webflux", version.ref = "springFramework" }
@@ -51,8 +68,10 @@ junitJupiter = { module = "org.junit.jupiter:junit-jupiter", version = "6.0.3" }
 # Added to every module's test classpath by the kotlin-jvm convention, together with kotlin-test.
 testing = ["assertk", "mockk", "kotlinxCoroutines"]
 ktorTesting = ["ktorServerWebsockets", "ktorServerStatusPages", "ktorServerTestHost", "ktorClientWebsockets"]
+grpcTesting = ["grpcStub", "grpcInprocess", "grpcKotlinStub"]
 springWebfluxTesting = ["springBootStarterWebflux", "springBootTest", "springTest", "kotlinxCoroutinesReactor", "assertjCore"]
 
 [plugins]
 foojayResolver = { id = "org.gradle.toolchains.foojay-resolver-convention", version.ref = "foojayResolver" }
+protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }

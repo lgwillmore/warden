@@ -73,10 +73,32 @@ without a server:
 
 ## Websockets
 
-A websocket handshake is completed by the server's upgrade strategy and never passes through the filter, so a
-`WebSocketHandler` is not refused when it forgets to enforce. Enforce authorization inside the handler, before it
-sends anything, with the enforcement point. Refusing the upgrade for an unauthorized request as the Ktor plugin does
-is on the roadmap.
+A `WebSocketHandler` runs once the connection is upgraded, when a denial can no longer be an HTTP status. So the
+request is authorized before the handshake instead: implement `WardedWebSocketHandler` and enforce in
+`beforeHandshake`, which receives the upgrade request. `ArticleFeed` in the sample does:
+
+```kotlin
+```
+{src="src/main/kotlin/SpringWebFluxApp.kt" include-symbol="ArticleFeed,BlogWebSockets"}
+
+A handshake that nothing authorized is answered with the filter's `403` and never upgrades, so its handler never
+runs. A `NotAuthorizedException` thrown in `beforeHandshake` is answered by the `NotAuthorizedResponse` bean, like
+one thrown by a controller. `wardedWebSocketHandler(beforeHandshake, handler)` gives a handler written as a lambda
+the same hook.
+
+To leave a websocket open, match its path in the route priority stack, annotate the handler class with `@Unwarded`,
+or call `exchange.unwarded()` in `beforeHandshake`.
+
+The auto-configuration makes this work by wrapping the `WebSocketService` of every `WebSocketHandlerAdapter` bean,
+the one WebFlux configures or your own, in a `WardenWebSocketService`. An application that builds its adapter
+outside the application context wraps the service itself. Without the wrapper the filter still refuses a handshake
+nobody authorized, but nothing calls `beforeHandshake`, so only websockets left open connect.
+
+A handshake only happens on a real server, so the test starts one on a random port:
+
+```kotlin
+```
+{src="src/test/kotlin/SpringWebFluxWebSocketTest.kt" include-symbol="SpringWebFluxWebSocketTest"}
 
 ## What the filter does not do
 
